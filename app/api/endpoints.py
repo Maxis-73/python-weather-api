@@ -7,7 +7,7 @@ import unicodedata
 
 router = APIRouter(prefix="/weather", tags=["Weather"])
 
-@router.get("/{location}")
+@router.get("/{location}", response_model=WeatherResponse)
 async def basic_weather_info(
     location: str,
     start_date_str: Optional[str] = Query(None, description="Start Date for Date Range"),
@@ -24,6 +24,12 @@ async def basic_weather_info(
             start_date = datetime.strptime(start_date_str, "%Y-%m-%d")
         if end_date_str:
             end_date = datetime.strptime(end_date_str, "%Y-%m-%d")
+
+        if (start_date is None) != (end_date is None):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Both start_date and end_date must be provided, or neither"
+            )
 
         if start_date and end_date and end_date < start_date:
             raise HTTPException(
